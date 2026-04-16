@@ -1,0 +1,43 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyo
+*.pyd
+.Python
+*.egg-info/
+dist/
+build/
+*.egg
+.env
+venv/
+.venv/
+env/
+
+# Logs
+jarvis/backend/logs/
+*.log
+
+# ChromaDB data
+jarvis/backend/chroma_data/
+
+# Node
+node_modules/
+jarvis/overlay/node_modules/
+jarvis/overlay/dist/
+jarvis/overlay/build/
+
+# OS
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# Sensitive
+*.sqlite
+*.db
+jarvis/backend/config/settings.local.yaml
