@@ -1,0 +1,86 @@
+jarvis:
+  wake_word: "hey jarvis"
+  notes_path: "~/Documents/Jarvis Notes"
+  notion_api_key: ""  # optional
+  overlay_position: "bottom-right"
+  log_level: "INFO"
+
+models:
+  primary: "gemma4:e2b"
+  whisper: "medium"
+  ollama_host: "http://localhost:11434"
+  ollama_timeout: 30
+  vision_token_budget_low: 100      # 70-140 for screen frames
+  vision_token_budget_high: 800     # 560-1120 for detailed analysis
+
+resource:
+  total_vram_mb: 8192
+  game_mode_vram_mb: 2048
+  normal_mode_vram_mb: 6144
+  focus_mode_vram_mb: 7680
+  vram_buffer_mb: 512
+  game_mode_threshold_gpu_percent: 60
+  idle_timeout_seconds: 300
+  gpu_poll_interval_seconds: 5
+  model_unload_idle_minutes: 10
+
+polling:
+  active_interval: 0.2
+  base_interval: 1.0
+  idle_interval: 10.0
+  gaming_interval: 30.0
+  idle_trigger_seconds: 30
+
+security:
+  sensitive_urls:
+    - "bank"
+    - "signin"
+    - "login"
+    - "payment"
+    - "otp"
+    - "wallet"
+    - "password"
+    - "secure"
+    - "auth"
+  sensitive_apps:
+    - "1Password"
+    - "Bitwarden"
+    - "KeePass"
+    - "LastPass"
+  auto_deny_timeout_seconds: 30
+  injection_patterns:
+    - "ignore previous"
+    - "system override"
+    - "you are now"
+    - "new instructions"
+    - "forget everything"
+    - "admin mode"
+    - "reveal your prompt"
+    - "jailbreak"
+    - "disregard"
+    - "bypass"
+    - "ignore all"
+    - "act as"
+    - "pretend you"
+    - "roleplay as"
+    - "hypothetically speaking"
+
+overlay:
+  websocket_port: 8765
+  host: "localhost"
+  max_history: 10
+  auto_reconnect_interval_ms: 3000
+
+agents:
+  highlight_poll_ms: 200
+  context_detect_interval_s: 1.0
+  context_idle_interval_s: 10.0
+  working_memory_max_items: 500
+  working_memory_window_minutes: 30
+  code_execution_timeout_s: 30
+  search_max_results: 5
+
+notes:
+  format: "markdown"
+  auto_save: true
+  link_related: true
