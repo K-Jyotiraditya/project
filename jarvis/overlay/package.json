@@ -1,0 +1,28 @@
+{
+  "name": "jarvis-overlay",
+  "version": "0.1.0",
+  "description": "Jarvis AI Assistant floating overlay",
+  "main": "src/main.js",
+  "scripts": {
+    "start": "electron .",
+    "build": "electron-builder",
+    "dev": "electron . --dev"
+  },
+  "dependencies": {
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "devDependencies": {
+    "electron": "^28.0.0",
+    "electron-builder": "^24.0.0"
+  },
+  "author": "Jarvis Builder",
+  "license": "MIT",
+  "build": {
+    "appId": "com.jarvis.overlay",
+    "productName": "Jarvis Overlay",
+    "win": {
+      "target": "portable"
+    }
+  }
+}

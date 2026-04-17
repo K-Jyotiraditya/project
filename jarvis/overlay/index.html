@@ -1,0 +1,848 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Jarvis</title>
+  <style>
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    :root {
+      --bg: rgba(10, 12, 18, 0.92);
+      --bg-panel: rgba(20, 24, 35, 0.95);
+      --accent: #00d4ff;
+      --accent2: #7c3aed;
+      --text: #e2e8f0;
+      --text-dim: #64748b;
+      --green: #22c55e;
+      --yellow: #eab308;
+      --red: #ef4444;
+      --border: rgba(255,255,255,0.08);
+      --radius: 12px;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: transparent;
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 13px;
+      color: var(--text);
+      user-select: none;
+      -webkit-app-region: no-drag;
+    }
+
+    #root {
+      width: 100%;
+      height: 100%;
+      display: flex;
+      flex-direction: column;
+      background: var(--bg);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      backdrop-filter: blur(20px);
+      overflow: hidden;
+    }
+
+    /* Title bar */
+    .titlebar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 8px 12px;
+      background: rgba(0,0,0,0.3);
+      border-bottom: 1px solid var(--border);
+      -webkit-app-region: drag;
+      flex-shrink: 0;
+    }
+
+    .titlebar .logo {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-weight: 700;
+      font-size: 14px;
+      letter-spacing: 1px;
+      color: var(--accent);
+    }
+
+    .titlebar .logo-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--green);
+      animation: pulse 2s infinite;
+    }
+
+    .titlebar .logo-dot.offline { background: var(--red); animation: none; }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.4; }
+    }
+
+    .titlebar-controls {
+      display: flex;
+      gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+
+    .titlebar-controls button {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: none;
+      cursor: pointer;
+      font-size: 0;
+    }
+    .btn-close { background: #ff5f57; }
+    .btn-min   { background: #febc2e; }
+
+    /* Status bar */
+    .status-bar {
+      padding: 8px 12px;
+      background: var(--bg-panel);
+      border-bottom: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .mode-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 6px;
+    }
+
+    .mode-badge {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+    }
+
+    .mode-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+    }
+
+    .resource-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 11px;
+      color: var(--text-dim);
+    }
+
+    .vram-bar {
+      flex: 1;
+      height: 4px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 2px;
+      overflow: hidden;
+    }
+
+    .vram-fill {
+      height: 100%;
+      background: linear-gradient(90deg, var(--accent), var(--accent2));
+      border-radius: 2px;
+      transition: width 0.5s ease;
+    }
+
+    /* Response panel */
+    .response-panel {
+      flex: 1;
+      overflow-y: auto;
+      padding: 10px 12px;
+      scroll-behavior: smooth;
+    }
+
+    .response-panel::-webkit-scrollbar { width: 4px; }
+    .response-panel::-webkit-scrollbar-track { background: transparent; }
+    .response-panel::-webkit-scrollbar-thumb { background: var(--border); border-radius: 2px; }
+
+    .response-item {
+      margin-bottom: 10px;
+      padding: 8px 10px;
+      background: rgba(255,255,255,0.04);
+      border-left: 2px solid var(--accent);
+      border-radius: 0 6px 6px 0;
+      font-size: 12px;
+      line-height: 1.5;
+    }
+
+    .response-item.agent-coding { border-left-color: #22c55e; }
+    .response-item.agent-quiz   { border-left-color: #eab308; }
+    .response-item.agent-security { border-left-color: #ef4444; }
+    .response-item.agent-lecture  { border-left-color: #a78bfa; }
+
+    .response-meta {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      color: var(--text-dim);
+      margin-bottom: 4px;
+    }
+
+    .confidence-bar {
+      display: inline-block;
+      width: 40px;
+      height: 3px;
+      background: rgba(255,255,255,0.1);
+      border-radius: 1px;
+      vertical-align: middle;
+      margin-left: 4px;
+    }
+
+    .confidence-fill {
+      height: 100%;
+      background: var(--green);
+      border-radius: 1px;
+    }
+
+    .response-text {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    .response-text code {
+      background: rgba(0,0,0,0.4);
+      padding: 1px 4px;
+      border-radius: 3px;
+      font-family: 'Consolas', monospace;
+      font-size: 11px;
+    }
+
+    .status-message {
+      text-align: center;
+      color: var(--text-dim);
+      font-size: 11px;
+      padding: 8px;
+      font-style: italic;
+    }
+
+    /* Input row */
+    .input-row {
+      display: flex;
+      gap: 6px;
+      padding: 8px 12px;
+      border-top: 1px solid var(--border);
+      flex-shrink: 0;
+    }
+
+    .input-row input {
+      flex: 1;
+      background: rgba(255,255,255,0.07);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 6px 10px;
+      color: var(--text);
+      font-size: 12px;
+      outline: none;
+    }
+
+    .input-row input:focus { border-color: var(--accent); }
+    .input-row input::placeholder { color: var(--text-dim); }
+
+    .input-row button.send-btn {
+      background: var(--accent);
+      border: none;
+      border-radius: 8px;
+      padding: 6px 12px;
+      color: #000;
+      font-weight: 700;
+      font-size: 11px;
+      cursor: pointer;
+    }
+
+    /* Action bar */
+    .action-bar {
+      display: flex;
+      gap: 4px;
+      padding: 6px 12px;
+      border-top: 1px solid var(--border);
+      background: rgba(0,0,0,0.2);
+      flex-shrink: 0;
+      flex-wrap: wrap;
+    }
+
+    .action-btn {
+      flex: 1;
+      min-width: 0;
+      background: rgba(255,255,255,0.06);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 5px 4px;
+      color: var(--text-dim);
+      font-size: 10px;
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s;
+    }
+
+    .action-btn:hover { background: rgba(255,255,255,0.12); color: var(--text); }
+    .action-btn.active { background: rgba(0,212,255,0.15); color: var(--accent); border-color: var(--accent); }
+
+    /* Confirmation dialog */
+    .confirm-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0,0,0,0.8);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 1000;
+      padding: 12px;
+    }
+
+    .confirm-box {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px;
+      width: 100%;
+    }
+
+    .confirm-title {
+      font-weight: 700;
+      font-size: 13px;
+      margin-bottom: 8px;
+      color: var(--text);
+    }
+
+    .confirm-description {
+      font-size: 12px;
+      color: var(--text-dim);
+      margin-bottom: 10px;
+      line-height: 1.4;
+    }
+
+    .confirm-meta {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 12px;
+      font-size: 11px;
+    }
+
+    .risk-badge {
+      padding: 2px 8px;
+      border-radius: 4px;
+      font-weight: 600;
+      text-transform: uppercase;
+    }
+    .risk-low    { background: rgba(34,197,94,0.2);  color: var(--green); }
+    .risk-medium { background: rgba(234,179,8,0.2);  color: var(--yellow); }
+    .risk-high   { background: rgba(239,68,68,0.2);  color: var(--red); }
+
+    .confirm-preview {
+      background: rgba(0,0,0,0.3);
+      border-radius: 6px;
+      padding: 8px;
+      font-size: 11px;
+      font-family: monospace;
+      margin-bottom: 12px;
+      max-height: 80px;
+      overflow-y: auto;
+      white-space: pre-wrap;
+      word-break: break-all;
+    }
+
+    .confirm-timer {
+      font-size: 11px;
+      color: var(--yellow);
+      margin-bottom: 10px;
+      text-align: center;
+    }
+
+    .confirm-buttons {
+      display: flex;
+      gap: 8px;
+    }
+
+    .btn-allow {
+      flex: 1;
+      padding: 8px;
+      background: rgba(34,197,94,0.2);
+      border: 1px solid var(--green);
+      border-radius: 8px;
+      color: var(--green);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .btn-deny {
+      flex: 1;
+      padding: 8px;
+      background: rgba(239,68,68,0.2);
+      border: 1px solid var(--red);
+      border-radius: 8px;
+      color: var(--red);
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    /* Notification toast */
+    .toast-container {
+      position: fixed;
+      top: 50px;
+      right: 12px;
+      z-index: 2000;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      pointer-events: none;
+    }
+
+    .toast {
+      background: var(--bg-panel);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12px;
+      animation: slideIn 0.2s ease;
+    }
+
+    .toast.success { border-left: 3px solid var(--green); }
+    .toast.warning { border-left: 3px solid var(--yellow); }
+    .toast.info    { border-left: 3px solid var(--accent); }
+
+    @keyframes slideIn {
+      from { transform: translateX(20px); opacity: 0; }
+      to   { transform: translateX(0);    opacity: 1; }
+    }
+
+    /* Scrollbar on response text */
+    pre { white-space: pre-wrap; font-family: inherit; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script>
+  // ── Jarvis Overlay App (vanilla JS - no build step needed) ────────────────
+
+  const MAX_RESPONSES = 10;
+
+  let state = {
+    connected: false,
+    mode: 'normal',
+    vram_used: 0,
+    vram_total: 8192,
+    cpu: 0,
+    gpu_util: 0,
+    responses: [],
+    statusMessage: 'Connecting to Jarvis backend...',
+    pendingConfirm: null,
+    confirmTimer: 30,
+    visionEnabled: false,
+    audioEnabled: true,
+    isPaused: false,
+    agents: {}
+  };
+
+  let confirmInterval = null;
+  let toasts = [];
+
+  // ── Rendering ──────────────────────────────────────────────────────────────
+
+  function getModeColor(mode) {
+    const colors = {
+      focus: '#22c55e', normal: '#00d4ff', passive: '#a78bfa',
+      exam: '#eab308', gaming: '#ef4444', idle: '#64748b'
+    };
+    return colors[mode] || '#00d4ff';
+  }
+
+  function getModeEmoji(mode) {
+    const emojis = {
+      focus: '🟢', normal: '🔵', passive: '🟣',
+      exam: '🟡', gaming: '🔴', idle: '⚫'
+    };
+    return emojis[mode] || '🔵';
+  }
+
+  function renderResponse(item) {
+    const agentClass = `agent-${item.agent || 'query'}`;
+    const confidence = item.confidence || 0.8;
+    const confPct = Math.round(confidence * 100);
+
+    return `
+      <div class="response-item ${agentClass}">
+        <div class="response-meta">
+          <span>${item.agent || 'jarvis'} · ${item.source || ''}</span>
+          <span>
+            ${confPct}%
+            <span class="confidence-bar">
+              <div class="confidence-fill" style="width:${confPct}%"></div>
+            </span>
+            ${item.elapsed_ms ? `· ${item.elapsed_ms}ms` : ''}
+          </span>
+        </div>
+        <div class="response-text">${escapeHtml(item.text || '')}</div>
+      </div>
+    `;
+  }
+
+  function escapeHtml(text) {
+    return text
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/`([^`]+)`/g, '<code>$1</code>')
+      .replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>')
+      .replace(/\n/g, '<br>');
+  }
+
+  function render() {
+    const vramPct = Math.round((state.vram_used / Math.max(1, state.vram_total)) * 100);
+    const modeColor = getModeColor(state.mode);
+
+    document.getElementById('root').innerHTML = `
+      <div class="titlebar">
+        <div class="logo">
+          <div class="logo-dot ${state.connected ? '' : 'offline'}"></div>
+          JARVIS
+        </div>
+        <div class="titlebar-controls">
+          <button class="btn-min" onclick="window.jarvis && window.jarvis.send('window:minimize')"></button>
+          <button class="btn-close" onclick="window.jarvis && window.jarvis.send('window:close')"></button>
+        </div>
+      </div>
+
+      <div class="status-bar">
+        <div class="mode-row">
+          <div class="mode-badge">
+            <div class="mode-dot" style="background:${modeColor}"></div>
+            ${getModeEmoji(state.mode)} ${state.mode.toUpperCase()}
+          </div>
+          <span style="font-size:11px;color:var(--text-dim)">
+            ${state.connected ? '● Connected' : '○ Offline'}
+          </span>
+        </div>
+        <div class="resource-row">
+          <span>VRAM</span>
+          <div class="vram-bar">
+            <div class="vram-fill" style="width:${vramPct}%"></div>
+          </div>
+          <span>${state.vram_used.toFixed(0)}/${state.vram_total.toFixed(0)}MB</span>
+          <span style="margin-left:8px">CPU ${state.cpu.toFixed(0)}%</span>
+        </div>
+      </div>
+
+      <div class="response-panel" id="responsePanel">
+        ${state.statusMessage && state.responses.length === 0
+          ? `<div class="status-message">${state.statusMessage}</div>`
+          : state.responses.map(renderResponse).join('')}
+      </div>
+
+      <div class="input-row">
+        <input
+          type="text"
+          id="queryInput"
+          placeholder="Ask Jarvis anything..."
+          onkeydown="handleInputKey(event)"
+        />
+        <button class="send-btn" onclick="sendQuery()">→</button>
+      </div>
+
+      <div class="action-bar">
+        <button class="action-btn ${state.visionEnabled ? 'active' : ''}" onclick="toggleVision()">👁 Vision</button>
+        <button class="action-btn ${state.audioEnabled ? 'active' : ''}" onclick="toggleAudio()">🎤 Audio</button>
+        <button class="action-btn ${state.isPaused ? 'active' : ''}" onclick="togglePause()">⏸ Pause</button>
+        <button class="action-btn" onclick="toggleGameMode()">🎮 Game</button>
+        <button class="action-btn" onclick="saveNotes()">📝 Notes</button>
+        <button class="action-btn" onclick="openSettings()">⚙️</button>
+      </div>
+
+      ${state.pendingConfirm ? renderConfirmDialog() : ''}
+
+      <div class="toast-container" id="toastContainer">
+        ${toasts.map(t => `<div class="toast ${t.type}">${escapeHtml(t.text)}</div>`).join('')}
+      </div>
+    `;
+
+    // Auto-scroll response panel
+    const panel = document.getElementById('responsePanel');
+    if (panel) panel.scrollTop = panel.scrollHeight;
+
+    // Restore input focus if typing
+    const input = document.getElementById('queryInput');
+    if (input && document.activeElement && document.activeElement.id === 'queryInput') {
+      // Keep focus
+    }
+  }
+
+  function renderConfirmDialog() {
+    const req = state.pendingConfirm;
+    return `
+      <div class="confirm-overlay">
+        <div class="confirm-box">
+          <div class="confirm-title">⚠️ Action Required</div>
+          <div class="confirm-description">${escapeHtml(req.description || '')}</div>
+          <div class="confirm-meta">
+            <span>From: <strong>${escapeHtml(req.agent || '')}</strong></span>
+            <span class="risk-badge risk-${(req.risk_level || 'low').toLowerCase()}">
+              ${(req.risk_level || 'low').toUpperCase()}
+            </span>
+            ${req.reversible ? '<span style="color:var(--green)">Reversible</span>' : '<span style="color:var(--yellow)">Irreversible</span>'}
+          </div>
+          ${req.preview ? `<div class="confirm-preview">${escapeHtml(req.preview)}</div>` : ''}
+          <div class="confirm-timer">Auto-deny in ${state.confirmTimer}s</div>
+          <div class="confirm-buttons">
+            <button class="btn-allow" onclick="respondConfirm(true)">✓ Allow</button>
+            <button class="btn-deny"  onclick="respondConfirm(false)">✗ Deny</button>
+          </div>
+        </div>
+      </div>
+    `;
+  }
+
+  // ── Actions ────────────────────────────────────────────────────────────────
+
+  function sendQuery() {
+    const input = document.getElementById('queryInput');
+    if (!input || !input.value.trim()) return;
+    const text = input.value.trim();
+    input.value = '';
+    if (window.jarvis) {
+      window.jarvis.send('ws:send', { type: 'user_input', text });
+    }
+    // Show pending indicator
+    state.statusMessage = '';
+    addResponse({ text: `You: ${text}`, agent: 'user', source: 'input', confidence: 1.0 });
+  }
+
+  function handleInputKey(e) {
+    if (e.key === 'Enter') sendQuery();
+  }
+
+  function addResponse(item) {
+    state.responses.push(item);
+    if (state.responses.length > MAX_RESPONSES) {
+      state.responses.shift();
+    }
+    state.statusMessage = '';
+    render();
+  }
+
+  function toggleVision() {
+    state.visionEnabled = !state.visionEnabled;
+    if (window.jarvis) window.jarvis.send('ws:send', { type: 'toggle_vision' });
+    render();
+  }
+
+  function toggleAudio() {
+    state.audioEnabled = !state.audioEnabled;
+    if (window.jarvis) window.jarvis.send('ws:send', { type: 'toggle_audio' });
+    render();
+  }
+
+  function togglePause() {
+    state.isPaused = !state.isPaused;
+    if (window.jarvis) window.jarvis.send('ws:send', { type: 'hotkey', action: 'pause_toggle' });
+    render();
+  }
+
+  function toggleGameMode() {
+    if (window.jarvis) window.jarvis.send('ws:send', { type: 'hotkey', action: 'game_mode' });
+  }
+
+  function saveNotes() {
+    if (window.jarvis) window.jarvis.send('ws:send', { type: 'hotkey', action: 'save_notes' });
+    showToast('Saving notes...', 'info');
+  }
+
+  function openSettings() {
+    // TODO: open settings panel
+    showToast('Settings: edit jarvis/backend/config/settings.yaml', 'info');
+  }
+
+  function respondConfirm(approved) {
+    const req = state.pendingConfirm;
+    if (!req) return;
+
+    if (window.jarvis) {
+      window.jarvis.send('ws:send', {
+        type: 'approval_response',
+        request_id: req.request_id,
+        approved,
+        action_type: req.action_type
+      });
+    }
+
+    clearInterval(confirmInterval);
+    confirmInterval = null;
+    state.pendingConfirm = null;
+    state.confirmTimer = 30;
+    render();
+  }
+
+  function showToast(text, type = 'info') {
+    const toast = { text, type, id: Date.now() };
+    toasts.push(toast);
+    render();
+    setTimeout(() => {
+      toasts = toasts.filter(t => t.id !== toast.id);
+      render();
+    }, 3000);
+  }
+
+  // ── WebSocket message handler ──────────────────────────────────────────────
+
+  function handleMessage(msg) {
+    const type = msg.type || '';
+
+    if (type === 'ws:status' || type === 'status') {
+      state.connected = msg.connected !== false;
+      if (msg.mode) state.mode = msg.mode;
+      if (msg.vram_used !== undefined) state.vram_used = msg.vram_used;
+      if (msg.vram_total !== undefined) state.vram_total = msg.vram_total;
+      if (msg.cpu !== undefined) state.cpu = msg.cpu;
+      if (msg.gpu_util !== undefined) state.gpu_util = msg.gpu_util;
+      if (msg.agents) state.agents = msg.agents;
+      render();
+      return;
+    }
+
+    if (type === 'overlay.response' || type === 'response') {
+      addResponse({
+        text: msg.text || '',
+        agent: msg.agent || msg.source || 'jarvis',
+        source: msg.source || '',
+        confidence: msg.confidence || 0.8,
+        elapsed_ms: msg.elapsed_ms
+      });
+
+      // Check if requires confirmation
+      if (msg.requires_confirmation && msg.request_id) {
+        startConfirm(msg);
+      }
+      return;
+    }
+
+    if (type === 'overlay.confirmation_request') {
+      startConfirm(msg);
+      return;
+    }
+
+    if (type === 'overlay.confirmation_timeout') {
+      if (state.pendingConfirm && state.pendingConfirm.request_id === msg.request_id) {
+        clearInterval(confirmInterval);
+        state.pendingConfirm = null;
+        state.confirmTimer = 30;
+        showToast('Action auto-denied (timeout)', 'warning');
+        render();
+      }
+      return;
+    }
+
+    if (type === 'overlay.status') {
+      state.statusMessage = msg.message || '';
+      render();
+      return;
+    }
+
+    if (type === 'overlay.notification') {
+      showToast(msg.text || '', msg.type || 'info');
+      return;
+    }
+
+    if (type === 'system.mode_changed') {
+      state.mode = msg.mode || state.mode;
+      if (msg.mode === 'gaming') {
+        showToast('🎮 Game mode: Jarvis stepped back', 'info');
+      }
+      render();
+      return;
+    }
+
+    if (type === 'system.ready') {
+      state.connected = true;
+      state.mode = msg.mode || 'normal';
+      state.statusMessage = 'Jarvis ready. Highlight text or say "Hey Jarvis" to begin.';
+      render();
+      return;
+    }
+
+    if (type === 'security.alert') {
+      showToast(`🔒 Security: ${msg.description || msg.level}`, 'warning');
+      addResponse({
+        text: `[SECURITY ${msg.level}] ${msg.description}`,
+        agent: 'security',
+        source: 'security',
+        confidence: 1.0
+      });
+      return;
+    }
+
+    if (type.startsWith('hotkey.')) {
+      const action = type.replace('hotkey.', '');
+      if (action === 'vision_toggle') {
+        state.visionEnabled = !state.visionEnabled;
+        render();
+      } else if (action === 'pause_toggle') {
+        state.isPaused = !state.isPaused;
+        render();
+      }
+      return;
+    }
+
+    if (type === 'vision.state_changed') {
+      state.visionEnabled = msg.enabled || false;
+      render();
+      return;
+    }
+  }
+
+  function startConfirm(req) {
+    if (state.pendingConfirm) return; // Don't stack confirmations
+    state.pendingConfirm = req;
+    state.confirmTimer = req.timeout_seconds || 30;
+
+    clearInterval(confirmInterval);
+    confirmInterval = setInterval(() => {
+      state.confirmTimer--;
+      if (state.confirmTimer <= 0) {
+        respondConfirm(false); // Auto-deny
+      } else {
+        // Just re-render timer without full render
+        const timerEl = document.querySelector('.confirm-timer');
+        if (timerEl) timerEl.textContent = `Auto-deny in ${state.confirmTimer}s`;
+      }
+    }, 1000);
+
+    render();
+  }
+
+  // ── Init ──────────────────────────────────────────────────────────────────
+
+  if (window.jarvis) {
+    window.jarvis.on('ws:message', handleMessage);
+    window.jarvis.on('ws:status', (data) => {
+      state.connected = data.connected;
+      if (!data.connected) {
+        state.statusMessage = 'Reconnecting to backend...';
+      }
+      render();
+    });
+  } else {
+    // Running outside Electron (browser preview)
+    console.log('Running without Electron bridge');
+  }
+
+  // Periodic status refresh
+  setInterval(() => {
+    if (window.jarvis && state.connected) {
+      window.jarvis.send('ws:send', { type: 'get_status' });
+    }
+  }, 5000);
+
+  // Initial render
+  render();
+  </script>
+</body>
+</html>
