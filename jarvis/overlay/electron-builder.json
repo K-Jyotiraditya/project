@@ -1,0 +1,25 @@
+{
+  "appId": "com.jarvis.overlay",
+  "productName": "Jarvis Overlay",
+  "directories": {
+    "output": "dist"
+  },
+  "files": [
+    "src/**/*",
+    "index.html",
+    "node_modules/**/*",
+    "package.json"
+  ],
+  "win": {
+    "target": [
+      {
+        "target": "portable",
+        "arch": ["x64"]
+      }
+    ],
+    "icon": "assets/icon.ico"
+  },
+  "extraMetadata": {
+    "main": "src/main.js"
+  }
+}
